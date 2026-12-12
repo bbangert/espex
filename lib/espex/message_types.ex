@@ -178,13 +178,9 @@ defmodule Espex.MessageTypes do
     Map.fetch(@message_types, id)
   end
 
-  @doc """
-  Return the message type ID for a given protobuf module.
-
-  Returns `{:ok, id}` or `:error`.
-  """
+  # The message type ID for a given protobuf module: `{:ok, id}` or `:error`.
   @spec id_for_module(module()) :: {:ok, non_neg_integer()} | :error
-  def id_for_module(module) do
+  defp id_for_module(module) do
     Map.fetch(@reverse_types, module)
   end
 

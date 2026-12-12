@@ -7,8 +7,9 @@ defmodule Espex.MixProject do
   def project do
     [
       # A literal atom, not a module attribute: argus_beam 0.28's design
-      # review finds the project's app by matching `app: :name` in mix.exs
-      # and crashes when it can't.
+      # review reads the app name from the first literal-atom app setting
+      # in this file and crashes when there is none. Keep this comment
+      # free of that pattern, or argus picks the wrong name.
       app: :espex,
       version: @version,
       elixir: "~> 1.19",

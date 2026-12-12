@@ -73,11 +73,10 @@ defmodule Espex.HomeAssistantStates.Subscription do
     end
   end
 
-  @doc false
   # A Home Assistant entity id as both the subscription table and the
   # wizard accept it.
   @spec valid_entity_id?(term()) :: boolean()
-  def valid_entity_id?(entity_id) do
+  defp valid_entity_id?(entity_id) do
     is_binary(entity_id) and byte_size(entity_id) in 1..@max_bytes and String.valid?(entity_id) and
       String.contains?(entity_id, ".")
   end
