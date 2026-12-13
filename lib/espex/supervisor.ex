@@ -370,18 +370,16 @@ defmodule Espex.Supervisor do
   end
 
   # Conventional name of the per-instance Task.Supervisor (internal).
-  @doc false
   @spec task_supervisor_name(atom()) :: atom()
-  def task_supervisor_name(server_name), do: Module.concat(server_name, "TaskSupervisor")
+  defp task_supervisor_name(server_name), do: Module.concat(server_name, "TaskSupervisor")
 
   # Conventional names of the IR/RF transmit queue and its Task.Supervisor (internal).
   @doc false
   @spec infrared_queue_name(atom()) :: atom()
   def infrared_queue_name(server_name), do: Module.concat(server_name, "InfraredQueue")
 
-  @doc false
   @spec infrared_task_supervisor_name(atom()) :: atom()
-  def infrared_task_supervisor_name(server_name), do: Module.concat(server_name, "InfraredTaskSupervisor")
+  defp infrared_task_supervisor_name(server_name), do: Module.concat(server_name, "InfraredTaskSupervisor")
 
   # Conventional names of the dial-back processes (internal).
   @doc false
@@ -392,9 +390,8 @@ defmodule Espex.Supervisor do
   @spec dialer_connection_supervisor_name(atom()) :: atom()
   def dialer_connection_supervisor_name(server_name), do: Module.concat(server_name, "DialerConnectionSupervisor")
 
-  @doc false
   @spec dialer_task_supervisor_name(atom()) :: atom()
-  def dialer_task_supervisor_name(server_name), do: Module.concat(server_name, "DialerTaskSupervisor")
+  defp dialer_task_supervisor_name(server_name), do: Module.concat(server_name, "DialerTaskSupervisor")
 
   @doc """
   Return the conventional Registry name for a given server name.

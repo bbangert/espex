@@ -1,13 +1,16 @@
 defmodule Espex.MixProject do
   use Mix.Project
 
-  @app :espex
   @version "0.13.0"
   @source_url "https://github.com/bbangert/espex"
 
   def project do
     [
-      app: @app,
+      # A literal atom, not a module attribute: argus_beam 0.28's design
+      # review reads the app name from the first literal-atom app setting
+      # in this file and crashes when there is none. Keep this comment
+      # free of that pattern, or argus picks the wrong name.
+      app: :espex,
       version: @version,
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),

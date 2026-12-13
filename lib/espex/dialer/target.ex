@@ -23,17 +23,17 @@ defmodule Espex.Dialer.Target do
 
   def parse(other), do: {:error, "#{inspect(other)} is not an IP address"}
 
-  @doc "A v4-mapped IPv6 address becomes IPv4; link-local IPv6 is refused."
+  # A v4-mapped IPv6 address becomes IPv4; link-local IPv6 is refused.
   @spec normalise(:inet.ip_address()) :: {:ok, :inet.ip_address()} | {:error, String.t()}
-  def normalise({_, _, _, _} = ip), do: {:ok, ip}
+  defp normalise({_, _, _, _} = ip), do: {:ok, ip}
 
-  def normalise({0, 0, 0, 0, 0, 0xFFFF, high, low}),
+  defp normalise({0, 0, 0, 0, 0, 0xFFFF, high, low}),
     do: {:ok, {high >>> 8, high &&& 0xFF, low >>> 8, low &&& 0xFF}}
 
-  def normalise({first, _, _, _, _, _, _, _} = ip) when (first &&& 0xFFC0) == 0xFE80,
+  defp normalise({first, _, _, _, _, _, _, _} = ip) when (first &&& 0xFFC0) == 0xFE80,
     do: {:error, "#{:inet.ntoa(ip)} is link-local, which cannot be dialed without a scope id"}
 
-  def normalise({_, _, _, _, _, _, _, _} = ip), do: {:ok, ip}
+  defp normalise({_, _, _, _, _, _, _, _} = ip), do: {:ok, ip}
 
   @doc "The address to dial back, from a connection's raw peer."
   @spec from_peer(term()) :: {:ok, :inet.ip_address()} | {:error, String.t()}
