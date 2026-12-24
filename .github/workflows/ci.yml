@@ -161,7 +161,10 @@ jobs:
       - run: mix deps.get --check-locked
       # Not a Phoenix app: Sobelow skips the router-based checks and scans
       # the rest (Traversal, RCE, DOS, Misc, Config, ...).
-      - run: mix sobelow --private --skip --exit --threshold medium
+      # Sobelow 0.20 decoupled --exit from --threshold (--threshold now only
+      # filters display; a bare --exit fails on any unsuppressed finding,
+      # including low confidence). `--exit medium` keeps the pre-0.20 gate.
+      - run: mix sobelow --private --skip --exit medium --threshold medium
 
   audit:
     name: Hex audit
