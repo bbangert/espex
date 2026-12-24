@@ -79,9 +79,8 @@ defmodule Espex.PskProvisioningIntegrationTest do
   end
 
   defp recv_outer_frame(sock, timeout \\ 1_000) do
-    with {:ok, <<0x01, len::unsigned-big-16>>} <- recv_exact(sock, 3, timeout),
-         {:ok, body} <- recv_exact(sock, len, timeout) do
-      {:ok, body}
+    with {:ok, <<0x01, len::unsigned-big-16>>} <- recv_exact(sock, 3, timeout) do
+      recv_exact(sock, len, timeout)
     end
   end
 

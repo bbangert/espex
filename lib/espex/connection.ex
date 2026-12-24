@@ -18,8 +18,8 @@ defmodule Espex.Connection do
     Noise,
     Proto,
     Sendspin,
-    Server,
     SerialProxy,
+    Server,
     Wizard
   }
 
@@ -642,31 +642,7 @@ defmodule Espex.Connection do
     case claim_serial_owner(state, instance) do
       :ok ->
         state = ConnectionState.put_serial_subscription(state, instance)
-
-        case ConnectionState.port_handle(state, instance) do
-          {:ok, handle} ->
-            # Ownership is taken regardless of the adapter's answer, so the
-            # ack says so: OK, as upstream (subscribe always succeeds) and
-            # as the lazy-open branch below. The adapter's status is advisory.
-            {:ok, handle}
-            |> serial_request(state.adapters.serial_proxy, :subscribe)
-            |> log_adapter_error(state.peer, "serial subscribe instance #{instance}")
-
-            send_or_halt(socket, state, Dispatch.serial_request_response(instance, :subscribe, {:ok, :ok}))
-
-          :error ->
-            # The lazy open reattaches the intent inside; the ack reports
-            # the recorded intent, not the open (SerialProxy moduledoc).
-            Logger.debug("Espex #{state.peer} lazily opening serial proxy instance #{instance}")
-
-            case interpret_action(socket, state, {:serial_open, instance, :default_opts}) do
-              {:cont, state} ->
-                send_or_halt(socket, state, Dispatch.serial_request_response(instance, :subscribe, {:ok, :ok}))
-
-              halt ->
-                halt
-            end
-        end
+        attach_serial_subscription(socket, state, instance)
 
       {:busy, other} ->
         Logger.info(
@@ -1610,6 +1586,35 @@ defmodule Espex.Connection do
 
   defp serial_request(:error, _adapter, _type), do: {:error, :not_open}
 
+  # Tells the adapter about a freshly claimed SUBSCRIBE, opening the port
+  # first when it isn't open yet, and acks the client.
+  defp attach_serial_subscription(socket, state, instance) do
+    case ConnectionState.port_handle(state, instance) do
+      {:ok, handle} ->
+        # Ownership is taken regardless of the adapter's answer, so the
+        # ack says so: OK, as upstream (subscribe always succeeds) and
+        # as the lazy-open branch below. The adapter's status is advisory.
+        {:ok, handle}
+        |> serial_request(state.adapters.serial_proxy, :subscribe)
+        |> log_adapter_error(state.peer, "serial subscribe instance #{instance}")
+
+        send_or_halt(socket, state, Dispatch.serial_request_response(instance, :subscribe, {:ok, :ok}))
+
+      :error ->
+        # The lazy open reattaches the intent inside; the ack reports
+        # the recorded intent, not the open (SerialProxy moduledoc).
+        Logger.debug("Espex #{state.peer} lazily opening serial proxy instance #{instance}")
+
+        case interpret_action(socket, state, {:serial_open, instance, :default_opts}) do
+          {:cont, state} ->
+            send_or_halt(socket, state, Dispatch.serial_request_response(instance, :subscribe, {:ok, :ok}))
+
+          halt ->
+            halt
+        end
+    end
+  end
+
   # After every successful open (lazy or CONFIGURE-driven), reattach the
   # client's session if it owns the instance: the subscribe intent — the
   # SerialProxy moduledoc's contract is that a subscription survives
@@ -1625,22 +1630,24 @@ defmodule Espex.Connection do
       |> serial_request(adapter, :subscribe)
       |> log_adapter_error(state.peer, "serial resubscribe instance #{instance}")
 
-      if ConnectionState.serial_mode(state, instance) == :protocol do
-        case set_serial_mode({:ok, handle}, adapter, :protocol) do
-          {:ok, :ok} ->
-            state
-
-          other ->
-            Logger.warning("Espex #{state.peer} serial mode reapply instance #{instance} failed: #{inspect(other)}")
-            ConnectionState.drop_serial_mode(state, instance)
-        end
-      else
-        state
-      end
+      reapply_serial_mode(state, adapter, instance, handle, ConnectionState.serial_mode(state, instance))
     else
       state
     end
   end
+
+  defp reapply_serial_mode(state, adapter, instance, handle, :protocol) do
+    case set_serial_mode({:ok, handle}, adapter, :protocol) do
+      {:ok, :ok} ->
+        state
+
+      other ->
+        Logger.warning("Espex #{state.peer} serial mode reapply instance #{instance} failed: #{inspect(other)}")
+        ConnectionState.drop_serial_mode(state, instance)
+    end
+  end
+
+  defp reapply_serial_mode(state, _adapter, _instance, _handle, _mode), do: state
 
   # Result shape feeds Dispatch.serial_request_response/3. A missing
   # callback is the same as one answering {:error, :not_supported}; RAW is

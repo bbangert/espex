@@ -204,8 +204,11 @@ defmodule Espex.Api116Test do
 
       send_struct(socket, %Proto.SerialProxySetModemPinsRequest{instance: 0, line_states: 0x01})
 
-      assert {:ok, %Proto.SerialProxyRequestResponse{status: :SERIAL_PROXY_STATUS_NOT_SUPPORTED, error_message: ""}, _} =
-               recv_struct(socket, rest)
+      assert {:ok,
+              %Proto.SerialProxyRequestResponse{
+                status: :SERIAL_PROXY_STATUS_NOT_SUPPORTED,
+                error_message: ""
+              }, _} = recv_struct(socket, rest)
 
       :gen_tcp.close(socket)
     end
