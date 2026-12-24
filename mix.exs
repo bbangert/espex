@@ -1,7 +1,7 @@
 defmodule Espex.MixProject do
   use Mix.Project
 
-  @version "0.13.0"
+  @version "0.14.0"
   @source_url "https://github.com/bbangert/espex"
 
   def project do
@@ -109,7 +109,9 @@ defmodule Espex.MixProject do
         "guides/api/1.15.md": [title: "API 1.15"],
         "guides/api/1.16.md": [title: "API 1.16"],
         "guides/api/1.17.md": [title: "API 1.17"],
-        "guides/api/1.18.md": [title: "API 1.18"]
+        "guides/api/1.18.md": [title: "API 1.18"],
+        "guides/api/1.19.md": [title: "API 1.19"],
+        "guides/api/1.20.md": [title: "API 1.20"]
       ],
       # The first matching group wins, so the narrower pattern goes first.
       groups_for_extras: [

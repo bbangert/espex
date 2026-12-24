@@ -18,7 +18,8 @@ defmodule Espex do
       Light, Cover, Climate) with proto structs and example snippets
     * API version guides — what each ESPHome API version added and how
       espex implements it: [1.15](1.15.html), [1.16](1.16.html),
-      [1.17](1.17.html), [1.18](1.18.html)
+      [1.17](1.17.html), [1.18](1.18.html), [1.19](1.19.html),
+      [1.20](1.20.html)
     * `Espex.SerialProxy`, `Espex.ZWaveProxy`, `Espex.InfraredProxy`,
       `Espex.BluetoothScanner`, `Espex.BluetoothProxy`,
       `Espex.EntityProvider`, `Espex.Sendspin`, `Espex.Wizard`,

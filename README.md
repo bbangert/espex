@@ -25,7 +25,8 @@ Start here once you're ready to go beyond the quickstart below:
 - API version guides — what each ESPHome API version added and how
   espex implements it: [1.15](guides/api/1.15.md),
   [1.16](guides/api/1.16.md), [1.17](guides/api/1.17.md),
-  [1.18](guides/api/1.18.md).
+  [1.18](guides/api/1.18.md), [1.19](guides/api/1.19.md),
+  [1.20](guides/api/1.20.md).
 
 Each adapter behaviour's module doc contains a callback reference
 and a complete example:
@@ -46,7 +47,7 @@ and a complete example:
 
 - ESPHome Native API frame encoding/decoding — plaintext and
   `Noise_NNpsk0_25519_ChaChaPoly_SHA256` encrypted transports; advertises
-  API 1.18 (device capabilities RPC, proxy request acknowledgements,
+  API 1.20 (device capabilities RPC, proxy request acknowledgements,
   serial proxy ownership, port mode and identity, IR/RF transmit
   completion; see the API version guides)
 - Runtime Noise PSK provisioning and rotation — Home Assistant can
@@ -110,7 +111,7 @@ Add to your `mix.exs`:
 ```elixir
 def deps do
   [
-    {:espex, "~> 0.13"}
+    {:espex, "~> 0.14"}
   ]
 end
 ```

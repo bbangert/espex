@@ -62,7 +62,7 @@ defmodule Espex.DeviceConfig do
 
   @default_port 6053
   @api_version_major 1
-  @api_version_minor 18
+  @api_version_minor 20
   @compilation_time (fn ->
                        {{y, mo, d}, {h, mi, s}} = :erlang.universaltime()
                        months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
@@ -280,15 +280,16 @@ defmodule Espex.DeviceConfig do
   Returns the API version minor number this server advertises.
 
   Changed in 0.10.0: 1.10 → 1.16. Changed in 0.11.0: 1.16 → 1.17.
-  Changed in 0.12.0: 1.17 → 1.18.
+  Changed in 0.12.0: 1.17 → 1.18. Changed in 0.14.0: 1.18 → 1.20.
 
   The version is an espex constant, not a host option: it states which
   client-gated behaviours espex implements, and a host cannot add
   protocol handling of its own. Past 1.10 each step required:
 
     * 1.14 — `object_id` optional on entities (espex always sends it)
-    * 1.15 to 1.18 — see the API version guides: [1.15](1.15.html),
-      [1.16](1.16.html), [1.17](1.17.html) and [1.18](1.18.html)
+    * 1.15 to 1.20 — see the API version guides: [1.15](1.15.html),
+      [1.16](1.16.html), [1.17](1.17.html), [1.18](1.18.html),
+      [1.19](1.19.html) and [1.20](1.20.html)
   """
   @spec api_version_minor() :: non_neg_integer()
   def api_version_minor, do: @api_version_minor

@@ -17,8 +17,9 @@ pattern for stateful providers.
 
 All entities share a few fields. Unless called out otherwise:
 
-- `object_id` — a stable string id unique within your device
-  (snake_case, e.g. `"kitchen_light"`)
+- `object_id` — optional string id, unique within your device
+  (snake_case, e.g. `"kitchen_light"`). ESPHome deprecated it: a client
+  derives it from `name` when it is left out.
 - `key` — a `uint32` identifier unique within your device; it's what
   `CommandRequest` and `StateResponse` reference. Pick something stable
   across restarts (a constant module attribute is fine).
@@ -31,7 +32,7 @@ All entities share a few fields. Unless called out otherwise:
   declared in `DeviceConfig.Device`
 
 A device wizard (`Espex.Wizard`) refers to entities by the same `key`
-and `device_id`: an `Espex.Wizard.Entity` on a wizard page shows the
+and `device_id`, plus their `platform`: an `Espex.Wizard.Entity` on a wizard page shows the
 entity with that key when Home Assistant adds the device.
 
 ## AlarmControlPanel
@@ -304,8 +305,15 @@ Key advertisement fields:
 - `supports_position` — does the cover report/accept a position value?
 - `supports_tilt` — does it have tilt-able slats?
 - `supports_stop` — should HA show a "stop" button?
+- `supports_stop_tilt` — can the tilt be stopped on its own?
+- `supports_toggle` — does the cover handle a toggle command itself?
 - `assumed_state` — set `true` if you can only command it, not read
   back its position
+
+`CoverCommandRequest.stop_tilt` and `toggle` are plain booleans, like
+`stop`. espex passes every command on, so ignore those the cover does not
+advertise. A client that does not know the two `supports_*` fields never
+sends them.
 
 `CoverStateResponse.current_operation` uses `Espex.Proto.CoverOperation`:
 `:COVER_OPERATION_IDLE`, `:COVER_OPERATION_IS_OPENING`,
@@ -322,6 +330,7 @@ def list_entities do
       name: "Living Room Blinds",
       supports_position: true,
       supports_stop: true,
+      supports_toggle: true,
       device_class: "blind"
     }
   ]
@@ -330,6 +339,7 @@ end
 def handle_command(%Proto.CoverCommandRequest{key: @blinds_key} = cmd) do
   cond do
     cmd.stop -> MyApp.Cover.stop()
+    cmd.toggle -> MyApp.Cover.toggle()
     cmd.has_position -> MyApp.Cover.move_to(cmd.position)
     true -> :ok
   end
@@ -565,6 +575,10 @@ the device advertises: below 1.11 it ignores `feature_flags` and
 derives the feature set from `supports_pause`; from 1.11 it reads only
 `feature_flags`. Set both so the advertisement means the same thing on
 either side.
+
+A `MediaPlayerSupportedFormat` can set `bitrate`, in kbps, to ask for a
+constant bitrate in a lossy format such as MP3, for a decoder that cannot
+follow a variable one. `0` (the default) means no preference.
 
 State `state` uses `Espex.Proto.MediaPlayerState`:
 `:MEDIA_PLAYER_STATE_NONE`, `:MEDIA_PLAYER_STATE_IDLE`,

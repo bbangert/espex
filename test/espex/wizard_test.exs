@@ -117,6 +117,25 @@ defmodule Espex.WizardTest do
                ~s(input "x" is used more than once)
     end
 
+    test "checks entity platforms and roles" do
+      entity = fn fields -> [%Page{entities: [struct!(%Entity{key: 1}, fields)]}] end
+      assert {:ok, _} = Document.new(pages: entity.(platform: :switch, role: "sendspin.enabled"))
+      assert error(entity.(platform: :camera)) =~ "platform :camera is not one of :alarm_control_panel"
+      assert error(entity.(platform: "switch")) =~ ~s(platform "switch" is not one of)
+      assert error(entity.(role: "enabled")) =~ "is not <component>.<name>"
+      assert error(entity.(role: "Sendspin.enabled")) =~ "is not <component>.<name>"
+      assert error(entity.(role: "sendspin.enabled\n")) =~ "is not <component>.<name>"
+      assert error(entity.(role: :enabled)) =~ "role must be a string"
+      assert error(entity.(role: "a." <> String.duplicate("b", 62))) =~ "role is 64 bytes, at most 63"
+    end
+
+    test "a role belongs to one entity, which may be on several pages" do
+      switch = %Entity{key: 1, platform: :switch, role: "a.b"}
+      assert {:ok, _} = Document.new(pages: [%Page{entities: [switch]}, %Page{entities: [switch]}])
+      # The same key on another platform is another entity.
+      assert error([%Page{entities: [switch, %{switch | platform: :sensor}]}]) =~ ~s(role "a.b" is on more than one)
+    end
+
     test "rejects what is not a page, entity, input or filter" do
       assert error([:page]) =~ "page 1 is not an %Espex.Wizard.Page{}"
       assert error([%Page{entities: [%{key: 1}]}]) =~ "is not an %Espex.Wizard.Entity{}"
@@ -156,7 +175,10 @@ defmodule Espex.WizardTest do
             %Page{
               title: "Lights",
               description: "",
-              entities: [%Entity{key: 7}, %Entity{key: 8, device_id: 42, description: "Main"}],
+              entities: [
+                %Entity{key: 7},
+                %Entity{key: 8, platform: :switch, device_id: 42, description: "Main", role: "a.b"}
+              ],
               inputs: [
                 %Input{id: "single", entity_filters: [%EntityFilter{domain: ["light"], integration: "hue"}]},
                 %Input{id: "many", description: "Pick", multiple: true, max_length: 1023}
@@ -170,7 +192,16 @@ defmodule Espex.WizardTest do
                "pages" => [
                  %{
                    "title" => "Lights",
-                   "entities" => [%{"key" => 7}, %{"key" => 8, "device_id" => 42, "description" => "Main"}],
+                   "entities" => [
+                     %{"key" => 7},
+                     %{
+                       "key" => 8,
+                       "platform" => "switch",
+                       "device_id" => 42,
+                       "description" => "Main",
+                       "role" => "a.b"
+                     }
+                   ],
                    "inputs" => [
                      %{
                        "key" => Wizard.fnv1_hash("single"),

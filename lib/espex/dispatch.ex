@@ -105,7 +105,8 @@ defmodule Espex.Dispatch do
       api_version_major: DeviceConfig.api_version_major(),
       api_version_minor: DeviceConfig.api_version_minor(),
       server_info: DeviceConfig.server_info(state.device_config),
-      name: state.device_config.name
+      name: state.device_config.name,
+      keepalive_interval: keepalive_interval(state.keepalive_idle_ms)
     }
 
     {state, outgoing_actions} = outgoing_hello(state, req)
@@ -1315,6 +1316,11 @@ defmodule Espex.Dispatch do
 
   defp disconnect_reason_to_wire(:unspecified), do: :DISCONNECT_REASON_UNSPECIFIED
   defp disconnect_reason_to_wire(:provisioning_closed), do: :DISCONNECT_REASON_PROVISIONING_CLOSED
+
+  # Seconds, sent only when longer than the 60 s every client assumes. Like
+  # firmware, the field only ever stretches a client's own pings.
+  defp keepalive_interval(idle_ms) when idle_ms >= 61_000, do: div(idle_ms, 1_000)
+  defp keepalive_interval(_idle_ms), do: 0
 
   defp scanner_flag_log(0), do: []
 

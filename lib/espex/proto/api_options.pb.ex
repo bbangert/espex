@@ -18,13 +18,6 @@ defmodule Espex.Proto.PbExtension do
     default: true
   )
 
-  extend(Google.Protobuf.MethodOptions, :needs_authentication, 1039,
-    optional: true,
-    type: :bool,
-    json_name: "needsAuthentication",
-    default: true
-  )
-
   extend(Google.Protobuf.MessageOptions, :id, 1036, optional: true, type: :uint32, default: 0)
 
   extend(Google.Protobuf.MessageOptions, :source, 1037,
