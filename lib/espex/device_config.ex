@@ -287,9 +287,9 @@ defmodule Espex.DeviceConfig do
   protocol handling of its own. Past 1.10 each step required:
 
     * 1.14 — `object_id` optional on entities (espex always sends it)
-    * 1.15 to 1.20 — see the API version guides: [1.15](1.15.html),
-      [1.16](1.16.html), [1.17](1.17.html), [1.18](1.18.html),
-      [1.19](1.19.html) and [1.20](1.20.html)
+    * 1.15 to 1.20 — see the API version guides: [1.15](1.15.md),
+      [1.16](1.16.md), [1.17](1.17.md), [1.18](1.18.md),
+      [1.19](1.19.md) and [1.20](1.20.md)
   """
   @spec api_version_minor() :: non_neg_integer()
   def api_version_minor, do: @api_version_minor
