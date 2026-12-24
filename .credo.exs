@@ -14,8 +14,11 @@
       strict: true,
       color: true,
       checks: %{
-        enabled: [
-          {Credo.Check.Design.TagTODO, false}
+        # `enabled:` would replace Credo's default checks instead of
+        # adding to them, so only list what to turn off.
+        disabled: [
+          {Credo.Check.Design.AliasUsage, []},
+          {Credo.Check.Design.TagTODO, []}
         ]
       }
     }

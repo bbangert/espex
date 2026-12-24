@@ -294,20 +294,18 @@ defmodule Espex.DemoRunner do
 
   defp local_ipv4 do
     case :inet.getifaddrs() do
-      {:ok, ifaddrs} ->
-        ifaddrs
-        |> Enum.find_value(fn {name, opts} ->
-          if name != ~c"lo" do
-            Enum.find_value(opts, fn
-              {:addr, {a, b, c, d}} when a != 127 -> "#{a}.#{b}.#{c}.#{d}"
-              _ -> nil
-            end)
-          end
-        end) || "127.0.0.1"
-
-      _ ->
-        "127.0.0.1"
+      {:ok, ifaddrs} -> Enum.find_value(ifaddrs, "127.0.0.1", &interface_ipv4/1)
+      _ -> "127.0.0.1"
     end
+  end
+
+  defp interface_ipv4({~c"lo", _opts}), do: nil
+
+  defp interface_ipv4({_name, opts}) do
+    Enum.find_value(opts, fn
+      {:addr, {a, b, c, d}} when a != 127 -> "#{a}.#{b}.#{c}.#{d}"
+      _ -> nil
+    end)
   end
 end
 

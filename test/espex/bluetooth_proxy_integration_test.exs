@@ -1,8 +1,8 @@
 defmodule Espex.BluetoothProxyIntegrationTest do
   use ExUnit.Case, async: false
 
-  alias Espex.{Frame, MessageTypes, Proto, Server}
   alias Espex.BluetoothProxy.{Characteristic, Descriptor, Service}
+  alias Espex.{Frame, MessageTypes, Proto, Server}
   alias Espex.Test.{MinimalBluetoothProxy, TrackingBluetoothProxy}
 
   setup context do

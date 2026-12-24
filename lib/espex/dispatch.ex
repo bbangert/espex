@@ -555,39 +555,35 @@ defmodule Espex.Dispatch do
   end
 
   def handle_request(state, %Proto.BluetoothScannerSetModeRequest{mode: wire_mode}) do
-    cond do
-      not ConnectionState.adapter?(state, :bluetooth_scanner) ->
-        {state, [{:log, :info, "BLE scanner set-mode ignored — no adapter configured"}]}
+    if ConnectionState.adapter?(state, :bluetooth_scanner) do
+      case scanner_mode_from_wire(wire_mode) do
+        nil ->
+          {state, [{:log, :warning, "BLE scanner set-mode ignored — unknown wire mode #{inspect(wire_mode)}"}]}
 
-      true ->
-        case scanner_mode_from_wire(wire_mode) do
-          nil ->
-            {state, [{:log, :warning, "BLE scanner set-mode ignored — unknown wire mode #{inspect(wire_mode)}"}]}
-
-          mode ->
-            {state, [{:ble_scanner_set_mode, mode}]}
-        end
+        mode ->
+          {state, [{:ble_scanner_set_mode, mode}]}
+      end
+    else
+      {state, [{:log, :info, "BLE scanner set-mode ignored — no adapter configured"}]}
     end
   end
 
   # -- Bluetooth active proxy: device requests + connection_params --
 
   def handle_request(state, %Proto.BluetoothDeviceRequest{} = req) do
-    cond do
-      not ConnectionState.adapter?(state, :bluetooth_proxy) ->
-        {state, [{:log, :info, "BLE device request ignored — no adapter configured"}]}
+    if ConnectionState.adapter?(state, :bluetooth_proxy) do
+      case ble_device_action(req) do
+        nil ->
+          {state,
+           [
+             {:log, :warning, "BLE device request ignored — unknown request_type #{inspect(req.request_type)}"}
+           ]}
 
-      true ->
-        case ble_device_action(req) do
-          nil ->
-            {state,
-             [
-               {:log, :warning, "BLE device request ignored — unknown request_type #{inspect(req.request_type)}"}
-             ]}
-
-          action ->
-            {state, [action]}
-        end
+        action ->
+          {state, [action]}
+      end
+    else
+      {state, [{:log, :info, "BLE device request ignored — no adapter configured"}]}
     end
   end
 

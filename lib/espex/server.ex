@@ -420,12 +420,16 @@ defmodule Espex.Server do
   # only sends, it never calls a connection.
   defp apply_ha_change(state, {table, added, removed}) do
     if (added != [] or removed != []) and state.registry_name do
-      Registry.dispatch(state.registry_name, :subscribers, fn entries ->
-        Enum.each(entries, fn {pid, _} -> send(pid, {:espex_ha_subscriptions, added, removed}) end)
-      end)
+      broadcast(state.registry_name, {:espex_ha_subscriptions, added, removed})
     end
 
     ServerState.put_ha_subscriptions(state, table)
+  end
+
+  defp broadcast(registry_name, message) do
+    Registry.dispatch(registry_name, :subscribers, fn entries ->
+      Enum.each(entries, fn {pid, _} -> send(pid, message) end)
+    end)
   end
 
   # Host code: a raise, throw or exit, or anything but a list of

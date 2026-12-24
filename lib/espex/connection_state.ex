@@ -89,6 +89,9 @@ defmodule Espex.ConnectionState do
         }
 
   @enforce_keys [:device_config, :peer]
+  # One long-lived struct per connection, so the cost of going past 31
+  # fields (a hash map instead of a flat one) doesn't matter here.
+  # credo:disable-for-next-line Credo.Check.Warning.StructFieldAmount
   defstruct [
     :device_config,
     :peer,

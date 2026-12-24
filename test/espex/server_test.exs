@@ -253,6 +253,7 @@ defmodule Espex.ServerTest do
 
     test "a struct is refused at the caller, never inside the server", %{server: server, server_pid: pid} do
       # apply/3 keeps the compiler from proving the guard fails at compile time.
+      # credo:disable-for-next-line Credo.Check.Refactor.Apply
       assert_raise FunctionClauseError, fn -> apply(Server, :update_adapters, [server, %DeviceConfig{}]) end
       assert Process.alive?(pid)
     end
