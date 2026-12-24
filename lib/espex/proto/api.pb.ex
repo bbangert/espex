@@ -6,6 +6,14 @@ defmodule Espex.Proto.DisconnectReason do
   field(:DISCONNECT_REASON_PROVISIONING_CLOSED, 1)
 end
 
+defmodule Espex.Proto.DeviceRelation do
+  @moduledoc false
+  use Protobuf, enum: true, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+
+  field(:DEVICE_RELATION_VIA, 0)
+  field(:DEVICE_RELATION_CHILD, 1)
+end
+
 defmodule Espex.Proto.SerialProxyPortType do
   @moduledoc false
   use Protobuf, enum: true, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
@@ -367,6 +375,7 @@ defmodule Espex.Proto.VoiceAssistantSubscribeFlag do
 
   field(:VOICE_ASSISTANT_SUBSCRIBE_NONE, 0)
   field(:VOICE_ASSISTANT_SUBSCRIBE_API_AUDIO, 1)
+  field(:VOICE_ASSISTANT_SUBSCRIBE_WAKE_WORD_AUDIO, 8)
 end
 
 defmodule Espex.Proto.VoiceAssistantRequestFlag do
@@ -395,6 +404,7 @@ defmodule Espex.Proto.VoiceAssistantEvent do
   field(:VOICE_ASSISTANT_WAKE_WORD_END, 10)
   field(:VOICE_ASSISTANT_STT_VAD_START, 11)
   field(:VOICE_ASSISTANT_STT_VAD_END, 12)
+  field(:VOICE_ASSISTANT_WAKE_WORD_REJECTED, 13)
   field(:VOICE_ASSISTANT_TTS_STREAM_START, 98)
   field(:VOICE_ASSISTANT_TTS_STREAM_END, 99)
   field(:VOICE_ASSISTANT_INTENT_PROGRESS, 100)
@@ -577,6 +587,7 @@ defmodule Espex.Proto.HelloResponse do
   field(:api_version_minor, 2, type: :uint32, json_name: "apiVersionMinor")
   field(:server_info, 3, type: :string, json_name: "serverInfo", deprecated: false)
   field(:name, 4, type: :string, deprecated: false)
+  field(:keepalive_interval, 5, type: :uint32, json_name: "keepaliveInterval", deprecated: false)
 end
 
 defmodule Espex.Proto.AuthenticationRequest do
@@ -635,6 +646,7 @@ defmodule Espex.Proto.DeviceInfo do
   field(:device_id, 1, type: :uint32, json_name: "deviceId")
   field(:name, 2, type: :string, deprecated: false)
   field(:area_id, 3, type: :uint32, json_name: "areaId")
+  field(:relation, 4, type: Espex.Proto.DeviceRelation, enum: true)
 end
 
 defmodule Espex.Proto.SerialProxyInfo do
@@ -762,6 +774,13 @@ defmodule Espex.Proto.ZWaveProxyCapabilities do
   field(:home_id, 2, type: :uint32, json_name: "homeId")
 end
 
+defmodule Espex.Proto.StoreYamlCapabilities do
+  @moduledoc false
+  use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+
+  field(:supported, 1, type: :bool)
+end
+
 defmodule Espex.Proto.WizardCapabilities do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
@@ -775,6 +794,13 @@ defmodule Espex.Proto.SendspinCapabilities do
 
   field(:feature_flags, 1, type: :uint32, json_name: "featureFlags")
   field(:client_id, 2, type: :string, json_name: "clientId", deprecated: false)
+end
+
+defmodule Espex.Proto.CrashReportCapabilities do
+  @moduledoc false
+  use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+
+  field(:flags, 1, type: :uint32)
 end
 
 defmodule Espex.Proto.DeviceCapabilitiesResponse do
@@ -808,6 +834,18 @@ defmodule Espex.Proto.DeviceCapabilitiesResponse do
 
   field(:wizard, 5, type: Espex.Proto.WizardCapabilities, deprecated: false)
   field(:sendspin, 6, type: Espex.Proto.SendspinCapabilities, deprecated: false)
+
+  field(:store_yaml, 7,
+    type: Espex.Proto.StoreYamlCapabilities,
+    json_name: "storeYaml",
+    deprecated: false
+  )
+
+  field(:crash_report, 8,
+    type: Espex.Proto.CrashReportCapabilities,
+    json_name: "crashReport",
+    deprecated: false
+  )
 end
 
 defmodule Espex.Proto.DeviceWizardRequest do
@@ -845,11 +883,38 @@ defmodule Espex.Proto.SubscribeStatesRequest do
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 end
 
+defmodule Espex.Proto.CrashReportRequest do
+  @moduledoc false
+  use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+end
+
+defmodule Espex.Proto.CrashReportCore do
+  @moduledoc false
+  use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+
+  field(:core, 1, type: :uint32)
+  field(:backtrace, 2, repeated: true, type: :uint32, deprecated: false)
+end
+
+defmodule Espex.Proto.CrashReportResponse do
+  @moduledoc false
+  use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+
+  field(:flags, 1, type: :uint32)
+  field(:reason, 2, type: :uint32)
+  field(:pc, 3, type: :uint32)
+  field(:cause, 4, type: :uint32)
+  field(:fault_address, 5, type: :uint32, json_name: "faultAddress")
+  field(:build_time, 6, type: :uint32, json_name: "buildTime")
+  field(:crashed_core, 7, type: :uint32, json_name: "crashedCore")
+  field(:cores, 8, repeated: true, type: Espex.Proto.CrashReportCore, deprecated: false)
+end
+
 defmodule Espex.Proto.ListEntitiesBinarySensorResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:device_class, 5, type: :string, json_name: "deviceClass", deprecated: false)
@@ -880,7 +945,7 @@ defmodule Espex.Proto.ListEntitiesCoverResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:assumed_state, 5, type: :bool, json_name: "assumedState")
@@ -898,6 +963,8 @@ defmodule Espex.Proto.ListEntitiesCoverResponse do
 
   field(:supports_stop, 12, type: :bool, json_name: "supportsStop")
   field(:device_id, 13, type: :uint32, json_name: "deviceId", deprecated: false)
+  field(:supports_stop_tilt, 14, type: :bool, json_name: "supportsStopTilt")
+  field(:supports_toggle, 15, type: :bool, json_name: "supportsToggle")
 end
 
 defmodule Espex.Proto.CoverStateResponse do
@@ -945,13 +1012,15 @@ defmodule Espex.Proto.CoverCommandRequest do
   field(:tilt, 7, type: :float)
   field(:stop, 8, type: :bool)
   field(:device_id, 9, type: :uint32, json_name: "deviceId", deprecated: false)
+  field(:stop_tilt, 10, type: :bool, json_name: "stopTilt")
+  field(:toggle, 11, type: :bool)
 end
 
 defmodule Espex.Proto.ListEntitiesFanResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:supports_oscillation, 5, type: :bool, json_name: "supportsOscillation")
@@ -1015,7 +1084,7 @@ defmodule Espex.Proto.ListEntitiesLightResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
 
@@ -1120,7 +1189,7 @@ defmodule Espex.Proto.ListEntitiesSensorResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1162,7 +1231,7 @@ defmodule Espex.Proto.ListEntitiesSwitchResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1202,7 +1271,7 @@ defmodule Espex.Proto.ListEntitiesTextSensorResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1379,6 +1448,8 @@ defmodule Espex.Proto.ListEntitiesServicesArgument do
   field(:type, 2, type: Espex.Proto.ServiceArgType, enum: true)
   field(:description, 3, type: :string, deprecated: false)
   field(:example, 4, type: :string, deprecated: false)
+  field(:optional, 5, type: :bool, deprecated: false)
+  field(:default_value, 6, type: :string, json_name: "defaultValue", deprecated: false)
 end
 
 defmodule Espex.Proto.ListEntitiesServicesResponse do
@@ -1469,7 +1540,7 @@ defmodule Espex.Proto.ListEntitiesCameraResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:disabled_by_default, 5, type: :bool, json_name: "disabledByDefault")
@@ -1506,7 +1577,7 @@ defmodule Espex.Proto.ListEntitiesClimateResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:supports_current_temperature, 5, type: :bool, json_name: "supportsCurrentTemperature")
@@ -1664,7 +1735,7 @@ defmodule Espex.Proto.ListEntitiesWaterHeaterResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 4, type: :string, deprecated: false)
@@ -1731,7 +1802,7 @@ defmodule Espex.Proto.ListEntitiesNumberResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1775,7 +1846,7 @@ defmodule Espex.Proto.ListEntitiesSelectResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1814,7 +1885,7 @@ defmodule Espex.Proto.ListEntitiesSirenResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1861,7 +1932,7 @@ defmodule Espex.Proto.ListEntitiesLockResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1904,7 +1975,7 @@ defmodule Espex.Proto.ListEntitiesButtonResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -1937,13 +2008,14 @@ defmodule Espex.Proto.MediaPlayerSupportedFormat do
   field(:num_channels, 3, type: :uint32, json_name: "numChannels")
   field(:purpose, 4, type: Espex.Proto.MediaPlayerFormatPurpose, enum: true)
   field(:sample_bytes, 5, type: :uint32, json_name: "sampleBytes")
+  field(:bitrate, 6, type: :uint32)
 end
 
 defmodule Espex.Proto.ListEntitiesMediaPlayerResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2330,6 +2402,11 @@ defmodule Espex.Proto.VoiceAssistantRequest do
   )
 
   field(:wake_word_phrase, 5, type: :string, json_name: "wakeWordPhrase")
+  field(:wake_word_id, 6, type: :string, json_name: "wakeWordId")
+  field(:wake_word_audio_bytes, 7, type: :uint32, json_name: "wakeWordAudioBytes")
+  field(:wake_word_probability, 8, type: :float, json_name: "wakeWordProbability")
+  field(:wake_word_probability_cutoff, 9, type: :float, json_name: "wakeWordProbabilityCutoff")
+  field(:wake_word_audio_bytes2, 10, type: :uint32, json_name: "wakeWordAudioBytes2")
 end
 
 defmodule Espex.Proto.VoiceAssistantResponse do
@@ -2463,7 +2540,7 @@ defmodule Espex.Proto.ListEntitiesAlarmControlPanelResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2504,7 +2581,7 @@ defmodule Espex.Proto.ListEntitiesTextResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2546,7 +2623,7 @@ defmodule Espex.Proto.ListEntitiesDateResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2588,7 +2665,7 @@ defmodule Espex.Proto.ListEntitiesTimeResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2630,7 +2707,7 @@ defmodule Espex.Proto.ListEntitiesEventResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2660,7 +2737,7 @@ defmodule Espex.Proto.ListEntitiesValveResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2710,7 +2787,7 @@ defmodule Espex.Proto.ListEntitiesDateTimeResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2748,7 +2825,7 @@ defmodule Espex.Proto.ListEntitiesUpdateResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 5, type: :string, deprecated: false)
@@ -2817,7 +2894,7 @@ defmodule Espex.Proto.ListEntitiesInfraredResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 4, type: :string, deprecated: false)
@@ -2868,7 +2945,7 @@ defmodule Espex.Proto.ListEntitiesRadioFrequencyResponse do
   @moduledoc false
   use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
 
-  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: false)
+  field(:object_id, 1, type: :string, json_name: "objectId", deprecated: true)
   field(:key, 2, type: :fixed32, deprecated: false)
   field(:name, 3, type: :string, deprecated: false)
   field(:icon, 4, type: :string, deprecated: false)
@@ -3026,4 +3103,18 @@ defmodule Espex.Proto.SendspinPairingTokenResponse do
 
   field(:status, 1, type: Espex.Proto.SendspinPairingTokenStatus, enum: true)
   field(:token, 2, type: :string, deprecated: false)
+end
+
+defmodule Espex.Proto.GetYamlRequest do
+  @moduledoc false
+  use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+end
+
+defmodule Espex.Proto.GetYamlResponse do
+  @moduledoc false
+  use Protobuf, protoc_gen_elixir_version: "0.17.1", syntax: :proto3
+
+  field(:data, 1, type: :bytes, deprecated: false)
+  field(:done, 2, type: :bool, deprecated: false)
+  field(:total_size, 3, type: :uint32, json_name: "totalSize")
 end

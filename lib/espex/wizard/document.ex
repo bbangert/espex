@@ -21,7 +21,7 @@ defmodule Espex.Wizard.Document do
           },
           %Page{
             title: "Backlight",
-            entities: [%Entity{key: 1001, description: "Turn it on to test the display."}]
+            entities: [%Entity{key: 1001, platform: :light, description: "Turn it on to test the display."}]
           }
         ]
       )
@@ -79,6 +79,9 @@ defmodule Espex.Wizard.Document do
   @description_max 255
   @filter_max 63
   @supported_feature_max 127
+  @role_max 63
+  @platforms ~w(alarm_control_panel binary_sensor button climate cover date datetime event fan infrared light lock
+                number radio_frequency select sensor switch text text_sensor time update valve water_heater)a
   @uint32_max 0xFFFFFFFF
 
   @doc since: "0.12.0"
@@ -93,6 +96,7 @@ defmodule Espex.Wizard.Document do
 
     pages = pages |> Enum.with_index(1) |> Enum.map(&check_page/1)
     check_unique_inputs(pages)
+    check_unique_roles(pages)
     document = %__MODULE__{pages: pages}
     {:ok, %{document | blob: encode(document)}}
   catch
@@ -150,9 +154,27 @@ defmodule Espex.Wizard.Document do
     check_uint32(entity.key, "#{where} key")
     check_uint32(entity.device_id, "#{where} device_id")
     check_text(entity.description, @description_max, "#{where} description")
+    check_platform(entity.platform, where)
+    check_role(entity.role, where)
   end
 
   defp check_entity(other, where), do: invalid("#{where}: #{inspect(other)} is not an %Espex.Wizard.Entity{}")
+
+  defp check_platform(platform, _where) when platform == nil or platform in @platforms, do: :ok
+
+  defp check_platform(other, where) do
+    invalid("#{where} platform #{inspect(other)} is not one of #{Enum.map_join(@platforms, ", ", &inspect/1)}")
+  end
+
+  defp check_role(nil, _where), do: :ok
+
+  defp check_role(role, where) do
+    check_string(role, @role_max, "#{where} role")
+
+    if not Regex.match?(~r/\A[a-z0-9_]+\.[a-z0-9_]+\z/, role) do
+      invalid("#{where} role #{inspect(role)} is not <component>.<name> in a-z, 0-9 and _")
+    end
+  end
 
   defp check_input(%Input{id: id} = input, where) do
     if not (is_binary(id) and id != "" and String.valid?(id)), do: invalid("#{where}: input id must be a string")
@@ -245,6 +267,20 @@ defmodule Espex.Wizard.Document do
     end
   end
 
+  # The same entity may be on several pages, so only a second entity with
+  # the role is a problem.
+  defp check_unique_roles(pages) do
+    for page <- pages, %Entity{role: role} = entity when role != nil <- page.entities, reduce: %{} do
+      seen ->
+        id = {entity.platform, entity.device_id, entity.key}
+
+        case seen do
+          %{^role => other} when other != id -> invalid("role #{inspect(role)} is on more than one entity")
+          _ -> Map.put(seen, role, id)
+        end
+    end
+  end
+
   defp encode(document) do
     if not Wizard.available?(), do: invalid("the device wizard needs OTP 28 or newer for :zstd")
 
@@ -280,8 +316,10 @@ defmodule Espex.Wizard.Document do
   defp entity_json(%Entity{} = entity) do
     compact(
       key: entity.key,
+      platform: entity.platform,
       device_id: if(entity.device_id != 0, do: entity.device_id),
-      description: entity.description
+      description: entity.description,
+      role: entity.role
     )
   end
 

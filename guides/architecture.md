@@ -278,7 +278,7 @@ DeviceConfig.new(
   project_version: "1.0.0",
   devices: [
     DeviceConfig.Device.new(id: 1, name: "Sensor Pod"),
-    DeviceConfig.Device.new(id: 2, name: "Actuator Pod")
+    DeviceConfig.Device.new(id: 2, name: "Zone 1", relation: :child)
   ],
   psk: "foIclFXDcBlfzi9oQNegJz/uRG/sgdIc956pX+GrC+A="
 )
@@ -292,7 +292,8 @@ Most fields are optional. The ones that matter most:
 - `mac_address` — falls back to a deterministic hash of `name` if
   omitted.
 - `devices` — list of `Espex.DeviceConfig.Device` structs for sub-devices;
-  entities can reference `device_id` to group themselves under one.
+  entities can reference `device_id` to group themselves under one, and
+  `relation` says whether it is a separate device or part of this node.
 - `psk` — pre-shared key for Noise encryption. Accepts either a raw
   32-byte binary or a 44-character base64 string (the format that
   appears in ESPHome YAML).

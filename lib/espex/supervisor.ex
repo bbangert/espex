@@ -54,7 +54,7 @@ defmodule Espex.Supervisor do
         keepalive_idle_ms: 60_000,            # inbound silence before we ping
         keepalive_grace_ms: 60_000,           # further silence before we close
         disconnect_grace_ms: 2_000,           # wait for DisconnectResponse before closing
-        read_timeout: 180_000                 # hard transport-level backstop
+        read_timeout: 180_000                 # hard transport-level backstop (see below)
       )
 
   Any adapter key omitted disables that feature. Pass `:mdns` with an
@@ -80,9 +80,16 @@ defmodule Espex.Supervisor do
   backstop that reaps connections wedged at the transport level. Keep it
   above `keepalive_idle_ms + keepalive_grace_ms` so a healthy-but-idle
   client always gets its full ping-and-grace window before ThousandIsland
-  times out — the 180 s default clears the 60 s + 60 s keepalive defaults;
-  if you shorten `read_timeout` or lengthen the keepalive intervals, raise
-  it to match.
+  times out. Left out, it is 180 s, or 60 s past that window when the
+  window is longer than 120 s. If you set it yourself and lengthen the
+  keepalive intervals, raise it to match; espex logs a warning when it is
+  too short.
+
+  Since 0.14.0, a `keepalive_idle_ms` of 61 s or more is also sent to
+  the client (`HelloResponse.keepalive_interval`), which then stretches
+  its own pings to match. Use it for a node on battery or a metered
+  link. A vanished client then takes longer to notice: up to
+  `keepalive_idle_ms + keepalive_grace_ms`.
 
   ## Dial-back
 
@@ -144,6 +151,8 @@ defmodule Espex.Supervisor do
   """
 
   use Supervisor
+
+  require Logger
 
   alias Espex.{Connection, DeviceConfig, Server}
   alias Espex.Mdns.Advertiser, as: MdnsAdvertiser
@@ -213,7 +222,9 @@ defmodule Espex.Supervisor do
     adapters = opts |> Keyword.take(@adapter_keys) |> Map.new()
     check_wizard_available!(adapters)
     outgoing = outgoing_connection!(opts[:outgoing_connection], device_config)
-    read_timeout = opts[:read_timeout] || 180_000
+    keepalive_idle_ms = opts[:keepalive_idle_ms] || 60_000
+    keepalive_grace_ms = opts[:keepalive_grace_ms] || 60_000
+    read_timeout = read_timeout(opts[:read_timeout], keepalive_idle_ms + keepalive_grace_ms)
 
     # Built once: the listener's connections and the dialed one run the
     # same handler with the same options.
@@ -224,8 +235,8 @@ defmodule Espex.Supervisor do
         client_registry: client_registry_name,
         task_supervisor: task_supervisor_name,
         infrared_queue: infrared_queue_name(server_name),
-        keepalive_idle_ms: opts[:keepalive_idle_ms] || 60_000,
-        keepalive_grace_ms: opts[:keepalive_grace_ms] || 60_000,
+        keepalive_idle_ms: keepalive_idle_ms,
+        keepalive_grace_ms: keepalive_grace_ms,
         disconnect_grace_ms: opts[:disconnect_grace_ms] || 2_000
       ] ++ if(outgoing, do: [dialer: dialer_name(server_name), outgoing_connection?: true], else: [])
 
@@ -268,6 +279,21 @@ defmodule Espex.Supervisor do
         ] ++ mdns_children(opts, device_config, supervisor_name)
 
     Supervisor.init(children, strategy: :rest_for_one)
+  end
+
+  # The transport must outlast the keepalive's ping-and-grace window, or it
+  # closes a healthy client that was told to ping less often.
+  defp read_timeout(nil, window), do: max(180_000, window + 60_000)
+
+  defp read_timeout(timeout, window) do
+    if is_integer(timeout) and timeout <= window do
+      Logger.warning(
+        "Espex read_timeout (#{timeout} ms) is not above keepalive_idle_ms + keepalive_grace_ms (#{window} ms) — " <>
+          "idle clients may be disconnected"
+      )
+    end
+
+    timeout
   end
 
   defp check_wizard_available!(%{wizard: wizard}) when wizard != nil do

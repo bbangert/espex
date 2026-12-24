@@ -51,9 +51,10 @@ defmodule Espex.Api118Test do
     send_struct(socket, %Proto.InfraredRFTransmitRawTimingsRequest{key: key, device_id: 5, timings: timings})
   end
 
-  test "hello advertises API 1.18", %{port: port} do
+  test "hello advertises API 1.18 or later", %{port: port} do
     {socket, hello, _} = hello(port)
-    assert {hello.api_version_major, hello.api_version_minor} == {1, 18}
+    assert hello.api_version_major == 1
+    assert hello.api_version_minor >= 18
     :gen_tcp.close(socket)
   end
 

@@ -163,7 +163,11 @@ defmodule Espex.MessageTypes do
     157 => Proto.DeviceWizardResponse,
     158 => Proto.WizardInputSetRequest,
     159 => Proto.SendspinPairingTokenRequest,
-    160 => Proto.SendspinPairingTokenResponse
+    160 => Proto.SendspinPairingTokenResponse,
+    161 => Proto.GetYamlRequest,
+    162 => Proto.GetYamlResponse,
+    163 => Proto.CrashReportRequest,
+    164 => Proto.CrashReportResponse
   }
 
   @reverse_types Map.new(@message_types, fn {id, mod} -> {mod, id} end)

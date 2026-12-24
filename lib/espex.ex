@@ -17,8 +17,9 @@ defmodule Espex do
       common ESPHome entities (Switch, BinarySensor, Sensor, Button,
       Light, Cover, Climate) with proto structs and example snippets
     * API version guides — what each ESPHome API version added and how
-      espex implements it: [1.15](1.15.html), [1.16](1.16.html),
-      [1.17](1.17.html), [1.18](1.18.html)
+      espex implements it: [1.15](1.15.md), [1.16](1.16.md),
+      [1.17](1.17.md), [1.18](1.18.md), [1.19](1.19.md),
+      [1.20](1.20.md)
     * `Espex.SerialProxy`, `Espex.ZWaveProxy`, `Espex.InfraredProxy`,
       `Espex.BluetoothScanner`, `Espex.BluetoothProxy`,
       `Espex.EntityProvider`, `Espex.Sendspin`, `Espex.Wizard`,
